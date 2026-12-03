@@ -1,5 +1,5 @@
 // Çevrimdışı açılabilmek için: önce ağdan dene (güncel sürüm), olmazsa önbellekten ver.
-const CACHE = 'kalorimetre-v1';
+const CACHE = 'kalorimetre-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

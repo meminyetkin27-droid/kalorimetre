@@ -116,6 +116,24 @@
   .sheet h3 { margin: 0 0 14px; }
   .ghost { width: 100%; padding: 12px; border-radius: 12px; background: var(--card2); margin-top: 8px; }
   .danger { color: var(--over); }
+  /* Antrenman */
+  .apptabs { margin-bottom: 14px; background: var(--card); }
+  .row3 > .field { flex: 1; }
+  .hint { background: var(--card2); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; color: var(--muted); margin-bottom: 12px; }
+  .hint b { color: var(--text); font-weight: 600; }
+  .ex-name { background: none; padding: 0; text-align: left; font-weight: 500; color: var(--text); max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .pr { display: inline-block; font-size: 11px; font-weight: 700; color: var(--warn); background: rgba(245,192,78,.14);
+    border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
+  .week-dots { display: flex; gap: 8px; margin: 6px 0 12px; }
+  .week-dots div { flex: 1; text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .week-dots i { display: block; margin: 0 auto 5px; width: 30px; height: 30px; border-radius: 50%; background: var(--card2);
+    border: 2px solid var(--line); }
+  .week-dots i.on { background: var(--accent); border-color: var(--accent); }
+  .week-dots .sel i { outline: 2px solid var(--text); outline-offset: 2px; }
+  .chart { width: 100%; height: auto; display: block; margin: 4px 0 10px; }
+  .sheet .hist { max-height: 40vh; overflow-y: auto; margin-bottom: 4px; }
+  .sheet .stat b { text-align: right; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--line);
     padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 20; transition: opacity .3s; }
 </style>
@@ -137,6 +155,12 @@
   <button class="icon-btn" id="nextDay" aria-label="Sonraki gün">›</button>
 </div>
 
+<div class="tabs apptabs">
+  <button id="viewKcalBtn" class="active">🍽 Kalori</button>
+  <button id="viewGymBtn">🏋 Antrenman</button>
+</div>
+
+<div id="viewKcal">
 <!-- Günlük özet -->
 <section class="card">
   <div class="summary">
@@ -236,6 +260,59 @@
     <div id="weekBadge" class="badge empty">—</div>
   </div>
 </section>
+</div><!-- /viewKcal -->
+
+<div id="viewGym" class="hidden">
+  <section class="card">
+    <div class="field">
+      <label for="gName">Hareket</label>
+      <input id="gName" type="text" placeholder="ör. Bench press" autocomplete="off">
+    </div>
+    <div class="suggest" id="gSuggest"></div>
+    <div class="row row3">
+      <div class="field">
+        <label for="gKg">Ağırlık (kg)</label>
+        <input id="gKg" type="number" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="gReps">Tekrar</label>
+        <input id="gReps" type="number" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="gSets">Set</label>
+        <input id="gSets" type="number" inputmode="numeric" placeholder="0" value="3">
+      </div>
+    </div>
+    <div class="hint hidden" id="gLast"></div>
+    <button class="primary" id="gAdd" disabled>Ekle</button>
+  </section>
+
+  <section class="card">
+    <h2 id="gListTitle">Bugünkü antrenman</h2>
+    <div id="gEntries"></div>
+  </section>
+
+  <section class="card">
+    <h2>Bu hafta</h2>
+    <div class="week-dots" id="gWeek"></div>
+    <div class="stat"><span>Antrenman günü</span><b id="gwDays">0</b></div>
+    <div class="stat"><span>Toplam set</span><b id="gwSets">0</b></div>
+    <div class="stat"><span>Toplam hacim (kg × tekrar)</span><b id="gwVol">0</b></div>
+  </section>
+</div><!-- /viewGym -->
+
+<!-- Hareket geçmişi -->
+<div class="sheet-bg hidden" id="histSheet">
+  <div class="sheet">
+    <h3 id="histTitle">Hareket</h3>
+    <svg class="chart" id="histChart" viewBox="0 0 320 130"></svg>
+    <div class="stat"><span>En yüksek ağırlık</span><b id="histBest">–</b></div>
+    <div class="stat"><span>Toplam antrenman</span><b id="histCount">–</b></div>
+    <h2 style="margin-top:14px">Geçmiş</h2>
+    <div class="hist" id="histList"></div>
+    <button class="ghost" id="histClose">Kapat</button>
+  </div>
+</div>
 
 <!-- Ayarlar -->
 <div class="sheet-bg hidden" id="sheet">
@@ -264,10 +341,11 @@
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (d && d.entries) return Object.assign({ goal: 2000, foods: {} }, d);
+      if (d && d.entries) return Object.assign({ goal: 2000, foods: {}, workouts: {}, view: 'kcal' }, d);
     } catch (e) {}
-    return { goal: 2000, entries: {}, foods: {} };
+    return { goal: 2000, entries: {}, foods: {}, workouts: {}, view: 'kcal' };
   }
+  const firstRun = !localStorage.getItem(STORE_KEY);
   let db = load();
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
 
@@ -452,6 +530,194 @@
 
     renderWeek();
     renderSuggest();
+    renderGym();
+  }
+
+  // ---------- görünüm (Kalori / Antrenman) ----------
+  function setView(v) {
+    db.view = v; save();
+    $('viewKcal').classList.toggle('hidden', v !== 'kcal');
+    $('viewGym').classList.toggle('hidden', v !== 'gym');
+    $('viewKcalBtn').classList.toggle('active', v === 'kcal');
+    $('viewGymBtn').classList.toggle('active', v === 'gym');
+  }
+
+  // ---------- antrenman ----------
+  const lower = (s) => s.toLocaleLowerCase('tr-TR');
+  const shortDate = (k) => { const d = fromKey(k); return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); };
+  const setLine = (w) => (w.kg ? fmt1(w.kg) + ' kg' : 'Vücut ağırlığı') + ' · ' + w.sets + ' × ' + w.reps;
+
+  // tüm antrenman kayıtları, eskiden yeniye
+  function allSets() {
+    const out = [];
+    Object.keys(db.workouts).sort().forEach((k) =>
+      db.workouts[k].slice().sort((a, b) => a.t - b.t).forEach((w) => out.push(Object.assign({ k }, w))));
+    return out;
+  }
+  function exerciseNames() {
+    const last = {};
+    allSets().forEach((w) => { last[w.name] = Math.max(last[w.name] || 0, w.t); });
+    return Object.keys(last).sort((a, b) => last[b] - last[a]);
+  }
+  function canonicalName(n) {
+    const l = lower(n.trim());
+    return exerciseNames().find((x) => lower(x) === l) || n.trim();
+  }
+  // seçili günden önceki son antrenmanda bu hareket
+  function previousSession(name, beforeKey) {
+    const l = lower(name);
+    const prev = allSets().filter((w) => lower(w.name) === l && w.k < beforeKey);
+    if (!prev.length) return null;
+    const k = prev[prev.length - 1].k;
+    return { k, sets: prev.filter((w) => w.k === k) };
+  }
+
+  function gValid() {
+    return $('gName').value.trim() && num($('gReps').value) > 0 && num($('gSets').value) > 0;
+  }
+  function updateGymForm() {
+    $('gAdd').disabled = !gValid();
+    const name = $('gName').value.trim();
+    const box = $('gLast');
+    const prev = name ? previousSession(name, keyOf(selected)) : null;
+    if (!prev) { box.classList.add('hidden'); return; }
+    const best = Math.max(...allSets().filter((w) => lower(w.name) === lower(name)).map((w) => w.kg));
+    box.innerHTML = '';
+    box.append('Son sefer (' + shortDate(prev.k) + '): ');
+    const b = document.createElement('b'); b.textContent = prev.sets.map(setLine).join(', '); box.appendChild(b);
+    if (best > 0) box.append(' · Rekor: ' + fmt1(best) + ' kg');
+    box.classList.remove('hidden');
+  }
+
+  function renderGymSuggest() {
+    const box = $('gSuggest');
+    const q = lower($('gName').value.trim());
+    const names = exerciseNames().filter((n) => (!q || lower(n).includes(q)) && lower(n) !== q).slice(0, 8);
+    box.innerHTML = '';
+    names.forEach((n) => {
+      const b = document.createElement('button');
+      b.textContent = n;
+      b.onclick = () => {
+        $('gName').value = n;
+        // son değerlerle doldur, kullanıcı sadece değiştirsin
+        const all = allSets().filter((w) => w.name === n);
+        const last = all[all.length - 1];
+        if (last) { $('gKg').value = last.kg || ''; $('gReps').value = last.reps; $('gSets').value = last.sets; }
+        renderGymSuggest(); updateGymForm();
+      };
+      box.appendChild(b);
+    });
+    box.classList.toggle('hidden', names.length === 0);
+  }
+
+  function addWorkout() {
+    if (!gValid()) return;
+    const k = keyOf(selected);
+    const w = { id: Date.now() + Math.random().toString(36).slice(2, 6), name: canonicalName($('gName').value),
+      kg: Math.round(num($('gKg').value) * 100) / 100, reps: Math.round(num($('gReps').value)),
+      sets: Math.round(num($('gSets').value)), t: Date.now() };
+    (db.workouts[k] = db.workouts[k] || []).push(w);
+    save();
+    // aynı hareketin bir sonraki setini girmek kolay olsun diye ismi ve ağırlığı tut
+    toast(w.name + ' eklendi');
+    render();
+  }
+
+  function isPR(w, k) {
+    if (!w.kg) return false;
+    const l = lower(w.name);
+    const before = allSets().filter((x) => lower(x.name) === l && (x.k < k || (x.k === k && x.t < w.t)));
+    return before.length > 0 && w.kg > Math.max(...before.map((x) => x.kg));
+  }
+
+  function renderGym() {
+    const k = keyOf(selected);
+    $('gListTitle').textContent = k === todayKey() ? 'Bugünkü antrenman' : 'Bu günün antrenmanı';
+    const list = (db.workouts[k] || []).slice().sort((a, b) => a.t - b.t);
+    const box = $('gEntries');
+    box.innerHTML = '';
+    if (!list.length) box.innerHTML = '<div class="empty-msg">Bu gün için antrenman yok.</div>';
+    list.forEach((w) => {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      row.innerHTML = '<div class="info"><button class="ex-name"></button><small></small></div><button class="del" aria-label="Sil">✕</button>';
+      const nb = row.querySelector('.ex-name');
+      nb.textContent = w.name;
+      if (isPR(w, k)) { const p = document.createElement('span'); p.className = 'pr'; p.textContent = 'REKOR'; nb.appendChild(p); }
+      nb.onclick = () => openHistory(w.name);
+      row.querySelector('small').textContent = setLine(w) + (w.kg ? ' · ' + fmt(w.kg * w.reps * w.sets) + ' kg hacim' : '');
+      row.querySelector('.del').onclick = () => {
+        if (!confirm('"' + w.name + '" silinsin mi?')) return;
+        db.workouts[k] = db.workouts[k].filter((x) => x.id !== w.id);
+        if (!db.workouts[k].length) delete db.workouts[k];
+        save(); render();
+      };
+      box.appendChild(row);
+    });
+
+    // haftalık özet
+    const mon = mondayOf(selected);
+    const selKey = keyOf(selected);
+    const wk = $('gWeek'); wk.innerHTML = '';
+    let days = 0, sets = 0, vol = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(mon, i); const dk = keyOf(d);
+      const ws = db.workouts[dk] || [];
+      if (ws.length) days++;
+      ws.forEach((w) => { sets += w.sets; vol += w.kg * w.reps * w.sets; });
+      const el = document.createElement('div');
+      if (dk === selKey) el.className = 'sel';
+      el.innerHTML = '<i class="' + (ws.length ? 'on' : '') + '"></i>' + DAY_NAMES[i];
+      el.onclick = () => { selected = d; render(); };
+      wk.appendChild(el);
+    }
+    $('gwDays').textContent = days + ' / 7';
+    $('gwSets').textContent = fmt(sets);
+    $('gwVol').textContent = fmt(vol) + ' kg';
+
+    renderGymSuggest();
+    updateGymForm();
+  }
+
+  function openHistory(name) {
+    const l = lower(name);
+    const sets = allSets().filter((w) => lower(w.name) === l);
+    const byDay = {};
+    sets.forEach((w) => (byDay[w.k] = byDay[w.k] || []).push(w));
+    const keys = Object.keys(byDay).sort();
+    const useKg = sets.some((w) => w.kg > 0);
+    $('histTitle').textContent = name;
+    const best = Math.max(...sets.map((w) => w.kg));
+    $('histBest').textContent = best > 0 ? fmt1(best) + ' kg' : 'Vücut ağırlığı (en çok ' + Math.max(...sets.map((w) => w.reps)) + ' tekrar)';
+    $('histCount').textContent = keys.length + ' gün';
+
+    // grafik: her gün için en yüksek ağırlık (ağırlıksız harekette en yüksek tekrar), son 12 gün
+    const pts = keys.slice(-12).map((k) => ({ k, v: Math.max(...byDay[k].map((w) => (useKg ? w.kg : w.reps))) }));
+    const svg = $('histChart');
+    const W = 320, H = 130, P = 16;
+    const vs = pts.map((p) => p.v);
+    let lo = Math.min(...vs), hi = Math.max(...vs);
+    if (hi === lo) { lo -= 1; hi += 1; }
+    const x = (i) => (pts.length === 1 ? W / 2 : P + i * (W - 2 * P) / (pts.length - 1));
+    const y = (v) => H - P - (v - lo) / (hi - lo) * (H - 2 * P);
+    let s = '<line x1="0" y1="' + (H - 1) + '" x2="' + W + '" y2="' + (H - 1) + '" stroke="#2c3437"/>';
+    if (pts.length > 1) s += '<polyline fill="none" stroke="#4fd1a5" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="' +
+      pts.map((p, i) => x(i) + ',' + y(p.v)).join(' ') + '"/>';
+    pts.forEach((p, i) => {
+      s += '<circle cx="' + x(i) + '" cy="' + y(p.v) + '" r="4" fill="#4fd1a5"/>';
+    });
+    const unit = useKg ? ' kg' : ' tekrar';
+    s += '<text x="4" y="12" fill="#8b9a99" font-size="11">' + fmt1(Math.max(...vs)) + unit + '</text>';
+    svg.innerHTML = s;
+
+    const hl = $('histList'); hl.innerHTML = '';
+    keys.slice().reverse().forEach((k) => {
+      const row = document.createElement('div'); row.className = 'stat';
+      const a = document.createElement('span'); a.textContent = shortDate(k) + ' ' + fromKey(k).getFullYear();
+      const b = document.createElement('b'); b.textContent = byDay[k].map(setLine).join(', ');
+      row.append(a, b); hl.appendChild(row);
+    });
+    $('histSheet').classList.remove('hidden');
   }
 
   function renderWeek() {
@@ -517,8 +783,17 @@
   ['fKcal', 'fProtDirect', 'fK100', 'fGram', 'fP100', 'fC100', 'fF100'].forEach((id) => $(id).addEventListener('input', updatePreview));
   $('fName').addEventListener('input', renderSuggest);
   document.querySelectorAll('input').forEach((inp) => inp.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && !$('addBtn').disabled && inp.id !== 'goalInput') { inp.blur(); addEntry(); }
+    if (ev.key !== 'Enter' || inp.id === 'goalInput') return;
+    if (inp.closest('#viewGym')) { if (gValid()) { inp.blur(); addWorkout(); } }
+    else if (!$('addBtn').disabled) { inp.blur(); addEntry(); }
   }));
+  $('viewKcalBtn').onclick = () => setView('kcal');
+  $('viewGymBtn').onclick = () => setView('gym');
+  $('gName').addEventListener('input', () => { renderGymSuggest(); updateGymForm(); });
+  ['gKg', 'gReps', 'gSets'].forEach((id) => $(id).addEventListener('input', updateGymForm));
+  $('gAdd').onclick = addWorkout;
+  $('histClose').onclick = () => $('histSheet').classList.add('hidden');
+  $('histSheet').onclick = (ev) => { if (ev.target === $('histSheet')) $('histSheet').classList.add('hidden'); };
   $('addBtn').onclick = addEntry;
   $('prevDay').onclick = () => { selected = addDays(selected, -1); render(); };
   $('nextDay').onclick = () => { selected = addDays(selected, 1); render(); };
@@ -540,6 +815,7 @@
   // uygulama arka plandan dönünce gün değişmiş olabilir
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
+  setView(db.view === 'gym' ? 'gym' : 'kcal');
   render();
   updatePreview();
   // Web sürümünde (iPhone vb.) çevrimdışı çalışma; Android uygulamasında (file://) atlanır.
@@ -548,7 +824,7 @@
   }
   // Safari'den verileri kalıcı saklamasını iste
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  if (!localStorage.getItem(STORE_KEY)) { save(); setTimeout(() => $('settingsBtn').click(), 300); }
+  if (firstRun) { save(); setTimeout(() => $('settingsBtn').click(), 300); }
 })();
 </script>
 </body>
