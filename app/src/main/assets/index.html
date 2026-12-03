@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kalorimetre</title>
+<meta name="theme-color" content="#101314">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kalorimetre">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #101314;
+    --card: #1a1f21;
+    --card2: #22292c;
+    --line: #2c3437;
+    --text: #eef2f1;
+    --muted: #8b9a99;
+    --accent: #4fd1a5;
+    --accent-dim: #2b6e57;
+    --over: #ff6b5e;
+    --warn: #f5c04e;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+  body { padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    calc(40px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); max-width: 520px; margin: 0 auto; }
+  /* iOS, 16px altı yazı tipli kutulara odaklanınca sayfayı yakınlaştırıyor */
+  input { font-size: 16px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  input { font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; width: 100%; outline: none; }
+  input:focus { border-color: var(--accent); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px 2px; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .field { margin-bottom: 12px; }
+
+  /* Header / date nav */
+  header { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 14px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  header h1 span { color: var(--accent); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; background: var(--card); display: grid; place-items: center; font-size: 18px; }
+  .datenav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .datenav .label { text-align: center; }
+  .datenav .label b { display: block; font-size: 17px; }
+  .datenav .label small { color: var(--muted); font-size: 13px; }
+  .datenav .today-link { color: var(--accent); font-size: 13px; padding: 2px 6px; }
+
+  /* Summary */
+  .summary { display: flex; align-items: center; gap: 18px; }
+  .ring { position: relative; width: 128px; height: 128px; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .center b { font-size: 26px; line-height: 1; }
+  .ring .center small { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .stats { flex: 1; }
+  .stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .stat:last-child { border-bottom: 0; }
+  .stat span { color: var(--muted); }
+  .badge { display: inline-block; margin-top: 10px; padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .badge.under { background: rgba(79,209,165,.15); color: var(--accent); }
+  .badge.over { background: rgba(255,107,94,.15); color: var(--over); }
+  .badge.empty { background: var(--card2); color: var(--muted); }
+
+  /* Tabs */
+  .tabs { display: flex; background: var(--card2); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .tabs button { flex: 1; padding: 10px 6px; border-radius: 9px; font-size: 14px; color: var(--muted); }
+  .tabs button.active { background: var(--accent); color: #062a1e; font-weight: 600; }
+  .hidden { display: none !important; }
+  .preview { display: flex; justify-content: space-between; align-items: center; background: var(--card2);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 15px; }
+  .preview b { font-size: 20px; color: var(--accent); }
+  .link { color: var(--accent); font-size: 13px; padding: 0; margin: -4px 0 12px 2px; }
+  .primary { width: 100%; background: var(--accent); color: #062a1e; font-weight: 700; padding: 14px; border-radius: 12px; font-size: 16px; }
+  .primary:active { opacity: .85; }
+  .primary:disabled { opacity: .4; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
+  .suggest button { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 13px; }
+
+  /* Entries */
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .entry { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .entry:last-child { border-bottom: 0; }
+  .entry .info { flex: 1; min-width: 0; }
+  .entry .info b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry .info small { color: var(--muted); font-size: 12.5px; }
+  .entry .kcal { font-weight: 700; white-space: nowrap; }
+  .entry .del { width: 34px; height: 34px; border-radius: 10px; color: var(--muted); font-size: 18px; }
+  .entry .del:active { background: rgba(255,107,94,.2); color: var(--over); }
+  .empty-msg { color: var(--muted); font-size: 14px; text-align: center; padding: 10px 0; }
+
+  /* Week */
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 150px; position: relative; margin: 8px 0 6px; }
+  .goal-line { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--warn); opacity: .7; pointer-events: none; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar { width: 100%; max-width: 34px; border-radius: 7px 7px 3px 3px; background: var(--accent); min-height: 3px; }
+  .bar.over { background: var(--over); }
+  .bar.zero { background: var(--line); }
+  .bar-col.sel .bar { outline: 2px solid var(--text); outline-offset: 2px; }
+  .days { display: flex; gap: 8px; }
+  .days div { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+  .days div b { display: block; color: var(--text); font-size: 11.5px; font-weight: 500; margin-top: 2px; }
+  .week-stats { margin-top: 12px; }
+
+  /* Settings sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet { background: var(--card); width: 100%; max-width: 520px; border-radius: 20px 20px 0 0; padding: 20px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .sheet h3 { margin: 0 0 14px; }
+  .ghost { width: 100%; padding: 12px; border-radius: 12px; background: var(--card2); margin-top: 8px; }
+  .danger { color: var(--over); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--line);
+    padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 20; transition: opacity .3s; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kalori<span>metre</span></h1>
+  <button class="icon-btn" id="settingsBtn" aria-label="Ayarlar">⚙</button>
+</header>
+
+<div class="datenav">
+  <button class="icon-btn" id="prevDay" aria-label="Önceki gün">‹</button>
+  <div class="label">
+    <b id="dateTitle">Bugün</b>
+    <small id="dateSub"></small>
+    <div><button class="today-link hidden" id="goToday">Bugüne dön</button></div>
+  </div>
+  <button class="icon-btn" id="nextDay" aria-label="Sonraki gün">›</button>
+</div>
+
+<!-- Günlük özet -->
+<section class="card">
+  <div class="summary">
+    <div class="ring">
+      <svg width="128" height="128" viewBox="0 0 128 128">
+        <circle cx="64" cy="64" r="54" stroke="#2c3437" stroke-width="12" fill="none"/>
+        <circle id="ringFg" cx="64" cy="64" r="54" stroke="#4fd1a5" stroke-width="12" fill="none"
+                stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
+      </svg>
+      <div class="center"><b id="ringNum">0</b><small id="ringLbl">kalan kcal</small></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Hedef</span><b id="sGoal">0</b></div>
+      <div class="stat"><span>Yenen</span><b id="sEaten">0</b></div>
+      <div class="stat"><span>Protein</span><b id="sProt">0 g</b></div>
+      <div id="dayBadge" class="badge empty">Henüz kayıt yok</div>
+    </div>
+  </div>
+</section>
+
+<!-- Ekleme formu -->
+<section class="card">
+  <div class="tabs">
+    <button id="tabDirect" class="active">Direkt kalori</button>
+    <button id="tabGram">100 g'a göre</button>
+  </div>
+
+  <div class="field">
+    <label for="fName">Ne yedin? (isteğe bağlı)</label>
+    <input id="fName" type="text" placeholder="ör. Tavuk göğsü" autocomplete="off">
+  </div>
+  <div class="suggest" id="suggest"></div>
+
+  <div id="modeDirect">
+    <div class="row">
+      <div class="field">
+        <label for="fKcal">Kalori (kcal)</label>
+        <input id="fKcal" type="number" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="fProtDirect">Protein (g) – isteğe bağlı</label>
+        <input id="fProtDirect" type="number" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+  </div>
+
+  <div id="modeGram" class="hidden">
+    <div class="row">
+      <div class="field" id="k100Wrap">
+        <label for="fK100">100 g'da kalori</label>
+        <input id="fK100" type="number" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="fGram">Yediğin gram</label>
+        <input id="fGram" type="number" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="fP100">100 g'da protein (g)</label>
+        <input id="fP100" type="number" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field macro hidden">
+        <label for="fC100">100 g'da karbonhidrat (g)</label>
+        <input id="fC100" type="number" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+    <div class="row macro hidden">
+      <div class="field">
+        <label for="fF100">100 g'da yağ (g)</label>
+        <input id="fF100" type="number" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field"></div>
+    </div>
+    <button class="link" id="macroToggle">Kaloriyi bilmiyorum, protein/karb/yağdan hesapla</button>
+  </div>
+
+  <div class="preview"><span id="previewTxt">Eklenecek</span><b id="previewKcal">0 kcal</b></div>
+  <button class="primary" id="addBtn" disabled>Ekle</button>
+</section>
+
+<!-- Günün kayıtları -->
+<section class="card">
+  <h2 id="listTitle">Bugün yediklerin</h2>
+  <div id="entries"></div>
+</section>
+
+<!-- Haftalık -->
+<section class="card">
+  <h2>Bu hafta</h2>
+  <div class="bars" id="bars"></div>
+  <div class="days" id="days"></div>
+  <div class="week-stats">
+    <div class="stat"><span>Haftalık toplam</span><b id="wTotal">0</b></div>
+    <div class="stat"><span>Haftalık hedef</span><b id="wGoal">0</b></div>
+    <div class="stat"><span>Günlük ortalama</span><b id="wAvg">0</b></div>
+    <div id="weekBadge" class="badge empty">—</div>
+  </div>
+</section>
+
+<!-- Ayarlar -->
+<div class="sheet-bg hidden" id="sheet">
+  <div class="sheet">
+    <h3>Ayarlar</h3>
+    <div class="field">
+      <label for="goalInput">Günlük kalori hedefi (kcal)</label>
+      <input id="goalInput" type="number" inputmode="numeric">
+    </div>
+    <button class="primary" id="saveGoal">Kaydet</button>
+    <button class="ghost" id="closeSheet">Kapat</button>
+    <button class="ghost danger" id="clearFoods">Kayıtlı yiyecek önerilerini temizle</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORE_KEY = 'kalorimetre.v1';
+  const DAY_NAMES = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const LONG_DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- veri ----------
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (d && d.entries) return Object.assign({ goal: 2000, foods: {} }, d);
+    } catch (e) {}
+    return { goal: 2000, entries: {}, foods: {} };
+  }
+  let db = load();
+  function save() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+
+  // ---------- tarih yardımcıları ----------
+  function keyOf(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fromKey(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); }
+  function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function mondayOf(d) { const x = new Date(d); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; }
+
+  let selected = new Date(); selected.setHours(0, 0, 0, 0);
+  const todayKey = () => keyOf(new Date());
+
+  // ---------- sayı yardımcıları ----------
+  const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n >= 0 ? n : 0; };
+  const fmt = (n) => Math.round(n).toLocaleString('tr-TR');
+  const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString('tr-TR');
+
+  function dayTotal(k) {
+    const list = db.entries[k] || [];
+    return list.reduce((a, e) => ({ kcal: a.kcal + e.kcal, prot: a.prot + (e.prot || 0) }), { kcal: 0, prot: 0 });
+  }
+
+  // ---------- form ----------
+  let mode = 'direct';
+  let macroMode = false;
+
+  function setMode(m) {
+    mode = m;
+    $('tabDirect').classList.toggle('active', m === 'direct');
+    $('tabGram').classList.toggle('active', m === 'gram');
+    $('modeDirect').classList.toggle('hidden', m !== 'direct');
+    $('modeGram').classList.toggle('hidden', m !== 'gram');
+    renderSuggest();
+    updatePreview();
+  }
+  function setMacro(on) {
+    macroMode = on;
+    document.querySelectorAll('.macro').forEach((el) => el.classList.toggle('hidden', !on));
+    $('k100Wrap').classList.toggle('hidden', on);
+    $('macroToggle').textContent = on ? '100 g kalorisini biliyorum' : 'Kaloriyi bilmiyorum, protein/karb/yağdan hesapla';
+    updatePreview();
+  }
+
+  function per100Kcal() {
+    if (macroMode) return num($('fP100').value) * 4 + num($('fC100').value) * 4 + num($('fF100').value) * 9;
+    return num($('fK100').value);
+  }
+
+  function computeEntry() {
+    if (mode === 'direct') {
+      return { kcal: num($('fKcal').value), prot: num($('fProtDirect').value), detail: '' };
+    }
+    const g = num($('fGram').value);
+    const k100 = per100Kcal();
+    const p100 = num($('fP100').value);
+    return { kcal: k100 * g / 100, prot: p100 * g / 100, grams: g, k100, p100, detail: fmt(g) + ' g' };
+  }
+
+  function updatePreview() {
+    const e = computeEntry();
+    $('previewKcal').textContent = fmt(e.kcal) + ' kcal';
+    let t = 'Eklenecek';
+    if (e.prot > 0) t += ' · ' + fmt1(e.prot) + ' g protein';
+    $('previewTxt').textContent = t;
+    $('addBtn').disabled = !(e.kcal > 0);
+  }
+
+  function addEntry() {
+    const e = computeEntry();
+    if (!(e.kcal > 0)) return;
+    const name = $('fName').value.trim() || (mode === 'gram' ? 'Yiyecek' : 'Kalori');
+    const k = keyOf(selected);
+    const entry = { id: Date.now() + Math.random().toString(36).slice(2, 6), name, kcal: Math.round(e.kcal * 10) / 10,
+      prot: Math.round(e.prot * 10) / 10, detail: e.detail, t: Date.now() };
+    (db.entries[k] = db.entries[k] || []).push(entry);
+
+    // tekrar kullanmak için yiyeceği hatırla
+    if ($('fName').value.trim()) {
+      const nm = $('fName').value.trim();
+      if (mode === 'gram') db.foods[nm] = { mode: 'gram', k100: Math.round(e.k100 * 10) / 10, p100: e.p100, grams: e.grams, used: Date.now() };
+      else db.foods[nm] = { mode: 'direct', kcal: entry.kcal, prot: entry.prot, used: Date.now() };
+    }
+    save();
+    ['fName', 'fKcal', 'fProtDirect', 'fK100', 'fGram', 'fP100', 'fC100', 'fF100'].forEach((id) => ($(id).value = ''));
+    if (macroMode) setMacro(false);
+    toast(fmt(entry.kcal) + ' kcal eklendi');
+    render();
+  }
+
+  function renderSuggest() {
+    const box = $('suggest');
+    const q = $('fName').value.trim().toLocaleLowerCase('tr-TR');
+    const names = Object.keys(db.foods)
+      .filter((n) => (!q|| n.toLocaleLowerCase('tr-TR').includes(q)) && n.toLocaleLowerCase('tr-TR') !== q)
+      .sort((a, b) => db.foods[b].used - db.foods[a].used)
+      .slice(0, 6);
+    box.innerHTML = '';
+    names.forEach((n) => {
+      const b = document.createElement('button');
+      b.textContent = n;
+      b.onclick = () => fillFood(n);
+      box.appendChild(b);
+    });
+    box.classList.toggle('hidden', names.length === 0);
+  }
+
+  function fillFood(n) {
+    const f = db.foods[n];
+    $('fName').value = n;
+    if (f.mode === 'gram') {
+      setMode('gram'); setMacro(false);
+      $('fK100').value = f.k100 || '';
+      $('fP100').value = f.p100 || '';
+      $('fGram').value = f.grams || '';
+      $('fGram').focus(); $('fGram').select();
+    } else {
+      setMode('direct');
+      $('fKcal').value = f.kcal || '';
+      $('fProtDirect').value = f.prot || '';
+    }
+    renderSuggest();
+    updatePreview();
+  }
+
+  // ---------- render ----------
+  function render() {
+    const k = keyOf(selected);
+    const isToday = k === todayKey();
+    const diffDays = Math.round((fromKey(todayKey()) - selected) / 86400000);
+    $('dateTitle').textContent = isToday ? 'Bugün' : diffDays === 1 ? 'Dün' : diffDays === -1 ? 'Yarın' : LONG_DAYS[selected.getDay()];
+    $('dateSub').textContent = selected.getDate() + ' ' + MONTHS[selected.getMonth()] + ' ' + selected.getFullYear() +
+      (isToday || Math.abs(diffDays) === 1 ? ', ' + LONG_DAYS[selected.getDay()] : '');
+    $('goToday').classList.toggle('hidden', isToday);
+    $('listTitle').textContent = isToday ? 'Bugün yediklerin' : 'Bu gün yediklerin';
+
+    // günlük özet
+    const goal = db.goal;
+    const tot = dayTotal(k);
+    const remaining = goal - tot.kcal;
+    const over = remaining < 0;
+    $('sGoal').textContent = fmt(goal);
+    $('sEaten').textContent = fmt(tot.kcal);
+    $('sProt').textContent = fmt1(tot.prot) + ' g';
+    $('ringNum').textContent = fmt(Math.abs(remaining));
+    $('ringNum').style.color = over ? 'var(--over)' : '';
+    $('ringLbl').textContent = over ? 'kcal fazla' : 'kalan kcal';
+    const C = 339.3;
+    const pct = goal > 0 ? Math.min(tot.kcal / goal, 1) : 0;
+    $('ringFg').setAttribute('stroke-dashoffset', String(C * (1 - pct)));
+    $('ringFg').setAttribute('stroke', over ? '#ff6b5e' : '#4fd1a5');
+    const badge = $('dayBadge');
+    if (tot.kcal === 0) { badge.className = 'badge empty'; badge.textContent = 'Henüz kayıt yok'; }
+    else if (over) { badge.className = 'badge over'; badge.textContent = '▲ Hedefin ' + fmt(-remaining) + ' kcal üstünde'; }
+    else { badge.className = 'badge under'; badge.textContent = '▼ Hedefin ' + fmt(remaining) + ' kcal altında'; }
+
+    // kayıtlar
+    const list = (db.entries[k] || []).slice().sort((a, b) => b.t - a.t);
+    const box = $('entries');
+    box.innerHTML = '';
+    if (!list.length) box.innerHTML = '<div class="empty-msg">Bu gün için kayıt yok.</div>';
+    list.forEach((e) => {
+      const row = document.createElement('div');
+      row.className = 'entry';
+      const time = new Date(e.t);
+      const meta = [String(time.getHours()).padStart(2, '0') + ':' + String(time.getMinutes()).padStart(2, '0')];
+      if (e.detail) meta.push(e.detail);
+      if (e.prot) meta.push(fmt1(e.prot) + ' g protein');
+      row.innerHTML = '<div class="info"><b></b><small></small></div><div class="kcal"></div><button class="del" aria-label="Sil">✕</button>';
+      row.querySelector('b').textContent = e.name;
+      row.querySelector('small').textContent = meta.join(' · ');
+      row.querySelector('.kcal').textContent = fmt(e.kcal) + ' kcal';
+      row.querySelector('.del').onclick = () => {
+        if (!confirm('"' + e.name + '" silinsin mi?')) return;
+        db.entries[k] = db.entries[k].filter((x) => x.id !== e.id);
+        if (!db.entries[k].length) delete db.entries[k];
+        save(); render();
+      };
+      box.appendChild(row);
+    });
+
+    renderWeek();
+    renderSuggest();
+  }
+
+  function renderWeek() {
+    const mon = mondayOf(selected);
+    const goal = db.goal;
+    const tKey = todayKey();
+    const vals = [];
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(mon, i);
+      vals.push({ d, k: keyOf(d), kcal: dayTotal(keyOf(d)).kcal });
+    }
+    const max = Math.max(goal * 1.25, ...vals.map((v) => v.kcal)) || 1;
+    const bars = $('bars'); const days = $('days');
+    bars.innerHTML = ''; days.innerHTML = '';
+    const line = document.createElement('div');
+    line.className = 'goal-line';
+    line.style.bottom = (goal / max * 100) + '%';
+    bars.appendChild(line);
+    const selKey = keyOf(selected);
+    vals.forEach((v, i) => {
+      const col = document.createElement('div');
+      col.className = 'bar-col' + (v.k === selKey ? ' sel' : '');
+      const bar = document.createElement('div');
+      bar.className = 'bar' + (v.kcal === 0 ? ' zero' : v.kcal > goal ? ' over' : '');
+      bar.style.height = (v.kcal / max * 100) + '%';
+      col.appendChild(bar);
+      col.onclick = () => { selected = v.d; render(); };
+      bars.appendChild(col);
+      const lbl = document.createElement('div');
+      lbl.innerHTML = DAY_NAMES[i] + '<b>' + (v.kcal ? fmt(v.kcal) : '–') + '</b>';
+      lbl.onclick = col.onclick;
+      days.appendChild(lbl);
+    });
+
+    // haftalık toplam: hedefi, bugüne kadar geçen günlerle karşılaştır (gelecek günler sayılmaz)
+    const total = vals.reduce((a, v) => a + v.kcal, 0);
+    const countedDays = vals.filter((v) => v.k <= tKey).length || 7;
+    const weekGoal = goal * countedDays;
+    const daysWithData = vals.filter((v) => v.kcal > 0).length;
+    $('wTotal').textContent = fmt(total) + ' kcal';
+    $('wGoal').textContent = fmt(weekGoal) + ' kcal' + (countedDays < 7 ? ' (' + countedDays + ' gün)' : '');
+    $('wAvg').textContent = daysWithData ? fmt(total / daysWithData) + ' kcal' : '–';
+    const b = $('weekBadge');
+    const diff = weekGoal - total;
+    if (total === 0) { b.className = 'badge empty'; b.textContent = 'Bu hafta kayıt yok'; }
+    else if (diff < 0) { b.className = 'badge over'; b.textContent = '▲ Haftalık hedefin ' + fmt(-diff) + ' kcal üstünde'; }
+    else { b.className = 'badge under'; b.textContent = '▼ Haftalık hedefin ' + fmt(diff) + ' kcal altında'; }
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    let el = document.querySelector('.toast');
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.style.opacity = '0'), 1600);
+  }
+
+  // ---------- olaylar ----------
+  $('tabDirect').onclick = () => setMode('direct');
+  $('tabGram').onclick = () => setMode('gram');
+  $('macroToggle').onclick = () => setMacro(!macroMode);
+  ['fKcal', 'fProtDirect', 'fK100', 'fGram', 'fP100', 'fC100', 'fF100'].forEach((id) => $(id).addEventListener('input', updatePreview));
+  $('fName').addEventListener('input', renderSuggest);
+  document.querySelectorAll('input').forEach((inp) => inp.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !$('addBtn').disabled && inp.id !== 'goalInput') { inp.blur(); addEntry(); }
+  }));
+  $('addBtn').onclick = addEntry;
+  $('prevDay').onclick = () => { selected = addDays(selected, -1); render(); };
+  $('nextDay').onclick = () => { selected = addDays(selected, 1); render(); };
+  $('goToday').onclick = () => { selected = fromKey(todayKey()); render(); };
+
+  $('settingsBtn').onclick = () => { $('goalInput').value = db.goal; $('sheet').classList.remove('hidden'); };
+  $('closeSheet').onclick = () => $('sheet').classList.add('hidden');
+  $('sheet').onclick = (ev) => { if (ev.target === $('sheet')) $('sheet').classList.add('hidden'); };
+  $('saveGoal').onclick = () => {
+    const g = Math.round(num($('goalInput').value));
+    if (g < 500 || g > 10000) { toast('500 ile 10.000 arasında bir değer gir'); return; }
+    db.goal = g; save(); $('sheet').classList.add('hidden'); toast('Hedef kaydedildi'); render();
+  };
+  $('clearFoods').onclick = () => {
+    if (!confirm('Kayıtlı yiyecek önerileri silinsin mi? (Yediğin kayıtlar silinmez)')) return;
+    db.foods = {}; save(); renderSuggest(); toast('Öneriler temizlendi');
+  };
+
+  // uygulama arka plandan dönünce gün değişmiş olabilir
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+  render();
+  updatePreview();
+  // Web sürümünde (iPhone vb.) çevrimdışı çalışma; Android uygulamasında (file://) atlanır.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  // Safari'den verileri kalıcı saklamasını iste
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (!localStorage.getItem(STORE_KEY)) { save(); setTimeout(() => $('settingsBtn').click(), 300); }
+})();
+</script>
+</body>
+</html>
