@@ -134,6 +134,59 @@
   .chart { width: 100%; height: auto; display: block; margin: 4px 0 10px; }
   .sheet .hist { max-height: 40vh; overflow-y: auto; margin-bottom: 4px; }
   .sheet .stat b { text-align: right; }
+  /* Programlar */
+  .sheet { max-height: 90vh; overflow-y: auto; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .sec-head h2 { margin: 0; }
+  .mini { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; font-size: 13px; color: var(--text); }
+  select.mini { font: inherit; font-size: 13px; max-width: 55%; }
+  .pick-lbl { font-size: 13px; color: var(--muted); margin: 4px 2px 8px; }
+  .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .pick button { background: var(--card2); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; text-align: left; }
+  .pick button b { display: block; font-size: 16px; }
+  .pick button small { color: var(--muted); font-size: 12px; }
+  .pick button.next { border-color: var(--accent); }
+  .pick button.next small { color: var(--accent); }
+  .prog-bar { display: flex; align-items: center; justify-content: space-between; background: var(--card2); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .prog-bar b { display: block; font-size: 17px; }
+  .prog-bar small { color: var(--muted); font-size: 12.5px; }
+  .ex { border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 12px; margin-bottom: 9px; }
+  .ex.done { border-color: var(--accent-dim); background: rgba(79,209,165,.05); }
+  .ex-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ex-top .ex-name { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; }
+  .ex-prev { color: var(--muted); font-size: 12.5px; margin: 2px 0 8px; }
+  .delta { font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .delta.up, .cmp td.up b { color: var(--accent); }
+  .delta.down, .cmp td.down b { color: var(--over); }
+  .delta.same { color: var(--muted); font-weight: 500; }
+  .ex-in { display: grid; grid-template-columns: 1.2fr 1fr 1fr 46px; gap: 7px; align-items: start; }
+  .ex-in label { margin: 0; text-align: center; font-size: 11px; }
+  .ex-in input { padding: 10px 6px; text-align: center; }
+  .ex-in label span { display: block; margin-top: 3px; }
+  .check { height: 46px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 20px; color: var(--muted); }
+  .ex.done .check { background: var(--accent); border-color: var(--accent); color: #062a1e; font-weight: 700; }
+  .erow { display: grid; grid-template-columns: 1fr 54px 64px 34px; gap: 6px; margin-bottom: 7px; align-items: center; }
+  .erow input { padding: 10px 8px; }
+  .erow.ehead { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .erow .del { width: 34px; height: 34px; border-radius: 10px; color: var(--muted); }
+  .cmp-wrap { overflow-x: auto; margin: 0 -4px; }
+  table.cmp { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .cmp th, .cmp td { padding: 7px 6px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .cmp tr:first-child th { color: var(--muted); font-weight: 500; font-size: 12px; cursor: pointer; }
+  .cmp tr:first-child th:nth-child(2) { color: var(--accent); font-weight: 700; }
+  .cmp th:first-child { text-align: left; font-weight: 500; position: sticky; left: 0; background: var(--card);
+    max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .cmp td b { display: block; font-size: 14px; }
+  .cmp td small { color: var(--muted); font-size: 11px; }
+  .cmp td.none { color: var(--line); }
+  .cmp tr.vol th, .cmp tr.vol td { color: var(--muted); font-size: 12px; border-bottom: 0; }
+  .week-dots i { display: grid !important; place-items: center; font-style: normal; font-size: 13px; font-weight: 700; color: #062a1e; }
+  .week-dots i.planned { border-color: var(--accent); color: var(--accent); }
+  .wrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid var(--line); cursor: pointer; border-radius: 8px; }
+  .wrow.cur { background: var(--card2); }
+  .wrow b { display: block; font-size: 14.5px; font-weight: 600; }
+  .wrow small { color: var(--muted); font-size: 12.5px; }
+  .wrow .r { text-align: right; white-space: nowrap; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--line);
     padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 20; transition: opacity .3s; }
 </style>
@@ -264,42 +317,81 @@
 
 <div id="viewGym" class="hidden">
   <section class="card">
-    <div class="field">
-      <label for="gName">Hareket</label>
-      <input id="gName" type="text" placeholder="ör. Bench press" autocomplete="off">
+    <div class="sec-head">
+      <h2 id="gDayTitle">Bugünkü antrenman</h2>
+      <button class="mini" id="gProgramsBtn">Programlarım</button>
     </div>
-    <div class="suggest" id="gSuggest"></div>
-    <div class="row row3">
+    <div id="gPick"></div>
+    <div id="gSession"></div>
+    <div id="gExtra"></div>
+    <button class="link" id="gFreeToggle">+ Programda olmayan hareket ekle</button>
+    <div id="gFree" class="hidden">
       <div class="field">
-        <label for="gKg">Ağırlık (kg)</label>
-        <input id="gKg" type="number" inputmode="decimal" placeholder="0">
+        <label for="gName">Hareket</label>
+        <input id="gName" type="text" placeholder="ör. Bench press" autocomplete="off">
       </div>
-      <div class="field">
-        <label for="gReps">Tekrar</label>
-        <input id="gReps" type="number" inputmode="numeric" placeholder="0">
+      <div class="suggest" id="gSuggest"></div>
+      <div class="row row3">
+        <div class="field">
+          <label for="gKg">Ağırlık (kg)</label>
+          <input id="gKg" type="number" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="gReps">Tekrar</label>
+          <input id="gReps" type="number" inputmode="numeric" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="gSets">Set</label>
+          <input id="gSets" type="number" inputmode="numeric" placeholder="0" value="3">
+        </div>
       </div>
-      <div class="field">
-        <label for="gSets">Set</label>
-        <input id="gSets" type="number" inputmode="numeric" placeholder="0" value="3">
-      </div>
+      <div class="hint hidden" id="gLast"></div>
+      <button class="primary" id="gAdd" disabled>Ekle</button>
     </div>
-    <div class="hint hidden" id="gLast"></div>
-    <button class="primary" id="gAdd" disabled>Ekle</button>
+  </section>
+
+  <section class="card" id="gCmpCard">
+    <div class="sec-head">
+      <h2>Karşılaştırma</h2>
+      <select id="gCmpProg" class="mini"></select>
+    </div>
+    <div class="cmp-wrap" id="gCmp"></div>
   </section>
 
   <section class="card">
-    <h2 id="gListTitle">Bugünkü antrenman</h2>
-    <div id="gEntries"></div>
-  </section>
-
-  <section class="card">
-    <h2>Bu hafta</h2>
+    <h2>Haftalar</h2>
     <div class="week-dots" id="gWeek"></div>
-    <div class="stat"><span>Antrenman günü</span><b id="gwDays">0</b></div>
-    <div class="stat"><span>Toplam set</span><b id="gwSets">0</b></div>
-    <div class="stat"><span>Toplam hacim (kg × tekrar)</span><b id="gwVol">0</b></div>
+    <div id="gWeeks"></div>
   </section>
 </div><!-- /viewGym -->
+
+<!-- Programlarım -->
+<div class="sheet-bg hidden" id="progSheet">
+  <div class="sheet">
+    <h3>Programlarım</h3>
+    <div id="progList"></div>
+    <button class="primary" id="progNew">+ Yeni program</button>
+    <button class="ghost" id="progClose">Kapat</button>
+  </div>
+</div>
+
+<!-- Program düzenle -->
+<div class="sheet-bg hidden" id="editSheet">
+  <div class="sheet">
+    <h3 id="editTitle">Yeni program</h3>
+    <div class="field">
+      <label for="eName">Program adı</label>
+      <input id="eName" type="text" placeholder="ör. Push, Gün A, Bacak" autocomplete="off">
+    </div>
+    <div class="erow ehead"><span>Hareket</span><span>Set</span><span>Tekrar</span><span></span></div>
+    <div id="eRows"></div>
+    <button class="link" id="eAddRow">+ Hareket ekle</button>
+    <button class="primary" id="eSave">Kaydet</button>
+    <button class="ghost" id="eCancel">Vazgeç</button>
+    <button class="ghost danger hidden" id="eDelete">Programı sil</button>
+  </div>
+</div>
+<datalist id="exNames"></datalist>
 
 <!-- Hareket geçmişi -->
 <div class="sheet-bg hidden" id="histSheet">
@@ -341,9 +433,9 @@
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (d && d.entries) return Object.assign({ goal: 2000, foods: {}, workouts: {}, view: 'kcal' }, d);
+      if (d && d.entries) return Object.assign({ goal: 2000, foods: {}, workouts: {}, programs: [], dayProgram: {}, view: 'kcal' }, d);
     } catch (e) {}
-    return { goal: 2000, entries: {}, foods: {}, workouts: {}, view: 'kcal' };
+    return { goal: 2000, entries: {}, foods: {}, workouts: {}, programs: [], dayProgram: {}, view: 'kcal' };
   }
   const firstRun = !localStorage.getItem(STORE_KEY);
   let db = load();
@@ -546,6 +638,14 @@
   const lower = (s) => s.toLocaleLowerCase('tr-TR');
   const shortDate = (k) => { const d = fromKey(k); return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); };
   const setLine = (w) => (w.kg ? fmt1(w.kg) + ' kg' : 'Vücut ağırlığı') + ' · ' + w.sets + ' × ' + w.reps;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+  const progById = (id) => db.programs.find((p) => p.id === id);
+  const dayEntries = (k) => db.workouts[k] || [];
+  const findEntry = (k, name) => dayEntries(k).find((w) => lower(w.name) === lower(name));
+  const volumeOf = (list) => list.reduce((a, w) => a + w.kg * w.reps * w.sets, 0);
+  const drafts = {};   // henüz ✓'lenmemiş satırlarda yazılan değerler
+  let cmpPid = null;   // karşılaştırmada seçili program
 
   // tüm antrenman kayıtları, eskiden yeniye
   function allSets() {
@@ -557,6 +657,7 @@
   function exerciseNames() {
     const last = {};
     allSets().forEach((w) => { last[w.name] = Math.max(last[w.name] || 0, w.t); });
+    db.programs.forEach((p) => p.exercises.forEach((e) => { if (!(e.name in last)) last[e.name] = 0; }));
     return Object.keys(last).sort((a, b) => last[b] - last[a]);
   }
   function canonicalName(n) {
@@ -571,7 +672,340 @@
     const k = prev[prev.length - 1].k;
     return { k, sets: prev.filter((w) => w.k === k) };
   }
+  function isPR(w, k) {
+    if (!w.kg) return false;
+    const l = lower(w.name);
+    const before = allSets().filter((x) => lower(x.name) === l && (x.k < k || (x.k === k && x.t < w.t)));
+    return before.length > 0 && w.kg > Math.max(...before.map((x) => x.kg));
+  }
+  // geçen seferle kıyas: önce kg, kg aynıysa tekrar
+  function compare(cur, last) {
+    if (!last) return ['', ''];
+    const kg = num(cur.kg), lk = last.kg || 0;
+    if (kg > lk) return ['up', '▲ +' + fmt1(kg - lk) + ' kg'];
+    if (kg < lk) return ['down', '▼ ' + fmt1(kg - lk) + ' kg'];
+    const r = num(cur.reps), lr = last.reps;
+    if (r > lr) return ['up', '▲ +' + (r - lr) + ' tekrar'];
+    if (r < lr) return ['down', '▼ ' + (r - lr) + ' tekrar'];
+    return ['same', '= geçen seferle aynı'];
+  }
+  // rotasyondaki sıradaki program (son yapılanın bir sonrakisi)
+  function nextProgramId(k) {
+    const n = db.programs.length;
+    if (!n) return null;
+    const past = Object.keys(db.dayProgram).filter((d) => d < k && progById(db.dayProgram[d])).sort();
+    if (!past.length) return db.programs[0].id;
+    const idx = db.programs.findIndex((p) => p.id === db.dayProgram[past[past.length - 1]]);
+    return db.programs[(idx + 1) % n].id;
+  }
 
+  function renderGym() {
+    const k = keyOf(selected);
+    const isToday = k === todayKey();
+    $('gDayTitle').textContent = isToday ? 'Bugünkü antrenman' : 'Bu günün antrenmanı';
+    const prog = progById(db.dayProgram[k]);
+    if (prog) cmpPid = prog.id;
+    renderPick(k, prog, isToday);
+    renderSession(k, prog);
+    renderExtras(k, prog);
+    $('gFreeToggle').textContent = prog ? '+ Programda olmayan hareket ekle' : '+ Programsız hareket ekle';
+    $('gFreeToggle').classList.toggle('hidden', !db.programs.length && !dayEntries(k).length && $('gFree').classList.contains('hidden'));
+    renderCompare();
+    renderWeeks();
+    $('exNames').innerHTML = '';
+    exerciseNames().forEach((n) => { const o = el('option'); o.value = n; $('exNames').appendChild(o); });
+    renderGymSuggest();
+    updateGymForm();
+  }
+
+  function renderPick(k, prog, isToday) {
+    const box = $('gPick');
+    box.innerHTML = '';
+    if (prog) {
+      const done = prog.exercises.filter((e) => findEntry(k, e.name)).length;
+      const bar = el('div', 'prog-bar');
+      bar.innerHTML = '<div><b></b><small></small></div><button class="mini">Değiştir</button>';
+      bar.querySelector('b').textContent = prog.name;
+      bar.querySelector('small').textContent = done + ' / ' + prog.exercises.length + ' hareket tamam';
+      bar.querySelector('button').onclick = () => { delete db.dayProgram[k]; save(); render(); };
+      box.appendChild(bar);
+      return;
+    }
+    if (!db.programs.length) {
+      const h = el('div', 'hint');
+      h.textContent = 'Programını bir kere oluştur; her gün sadece seç, ağırlıklar geçen seferden dolu gelsin.';
+      const b = el('button', 'primary'); b.textContent = '+ Program oluştur'; b.onclick = () => openEditor(null);
+      box.append(h, b);
+      return;
+    }
+    const lbl = el('div', 'pick-lbl');
+    lbl.textContent = isToday ? 'Bugün hangi program?' : 'Bu gün hangi program?';
+    const wrap = el('div', 'pick');
+    const next = nextProgramId(k);
+    db.programs.forEach((p) => {
+      const b = el('button', p.id === next ? 'next' : '');
+      b.innerHTML = '<b></b><small></small>';
+      b.querySelector('b').textContent = p.name;
+      b.querySelector('small').textContent = p.id === next ? 'sıradaki' : p.exercises.length + ' hareket';
+      b.onclick = () => { db.dayProgram[k] = p.id; save(); render(); };
+      wrap.appendChild(b);
+    });
+    box.append(lbl, wrap);
+  }
+
+  function renderSession(k, prog) {
+    const box = $('gSession');
+    box.innerHTML = '';
+    if (!prog) return;
+    prog.exercises.forEach((ex) => {
+      const entry = findEntry(k, ex.name);
+      const prev = previousSession(ex.name, k);
+      const last = prev ? prev.sets[prev.sets.length - 1] : null;
+      const dkey = k + '|' + lower(ex.name);
+      const v = entry ? { kg: entry.kg || '', reps: entry.reps, sets: entry.sets }
+        : drafts[dkey] || (last ? { kg: last.kg || '', reps: last.reps, sets: last.sets }
+          : { kg: '', reps: ex.reps || '', sets: ex.sets || '' });
+
+      const row = el('div', 'ex' + (entry ? ' done' : ''));
+      row.innerHTML =
+        '<div class="ex-top"><button class="ex-name"></button><span class="delta"></span></div>' +
+        '<div class="ex-prev"></div>' +
+        '<div class="ex-in">' +
+        '<label><input type="number" inputmode="decimal" data-f="kg" placeholder="0"><span>kg</span></label>' +
+        '<label><input type="number" inputmode="numeric" data-f="reps" placeholder="0"><span>tekrar</span></label>' +
+        '<label><input type="number" inputmode="numeric" data-f="sets" placeholder="0"><span>set</span></label>' +
+        '<button class="check" aria-label="Tamamlandı">✓</button></div>';
+      const nb = row.querySelector('.ex-name');
+      nb.textContent = ex.name;
+      if (entry && isPR(entry, k)) { const p = el('span', 'pr'); p.textContent = 'REKOR'; nb.appendChild(p); }
+      nb.onclick = () => { if (allSets().some((w) => lower(w.name) === lower(ex.name))) openHistory(ex.name); };
+      row.querySelector('.ex-prev').textContent = prev
+        ? 'Geçen sefer (' + shortDate(prev.k) + '): ' + prev.sets.map(setLine).join(', ')
+        : 'İlk kez' + (ex.sets ? ' · hedef ' + ex.sets + ' × ' + (ex.reps || '?') : '');
+
+      const inputs = {};
+      row.querySelectorAll('input').forEach((inp) => { inputs[inp.dataset.f] = inp; inp.value = v[inp.dataset.f]; });
+      const vals = () => ({ kg: inputs.kg.value, reps: inputs.reps.value, sets: inputs.sets.value });
+      const delta = row.querySelector('.delta');
+      const showDelta = () => { const [c, t] = compare(vals(), last); delta.className = 'delta ' + c; delta.textContent = t; };
+      showDelta();
+
+      Object.values(inputs).forEach((inp) => inp.addEventListener('input', () => {
+        const cur = findEntry(k, ex.name);
+        if (cur) {
+          cur.kg = Math.round(num(inputs.kg.value) * 100) / 100;
+          cur.reps = Math.round(num(inputs.reps.value));
+          cur.sets = Math.round(num(inputs.sets.value));
+          save();
+        } else drafts[dkey] = vals();
+        showDelta();
+      }));
+      row.querySelector('.check').onclick = () => {
+        const cur = findEntry(k, ex.name);
+        if (cur) {
+          drafts[dkey] = vals();
+          db.workouts[k] = dayEntries(k).filter((w) => w !== cur);
+          if (!db.workouts[k].length) delete db.workouts[k];
+        } else {
+          const reps = Math.round(num(inputs.reps.value)), sets = Math.round(num(inputs.sets.value));
+          if (!(reps > 0 && sets > 0)) { toast('Tekrar ve set sayısını gir'); return; }
+          (db.workouts[k] = dayEntries(k)).push({ id: uid(), name: ex.name, kg: Math.round(num(inputs.kg.value) * 100) / 100,
+            reps, sets, t: Date.now(), prog: prog.id });
+          delete drafts[dkey];
+        }
+        save(); render();
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function renderExtras(k, prog) {
+    const box = $('gExtra');
+    box.innerHTML = '';
+    const inProg = prog ? prog.exercises.map((e) => lower(e.name)) : [];
+    const list = dayEntries(k).filter((w) => !inProg.includes(lower(w.name))).sort((a, b) => a.t - b.t);
+    if (!list.length) return;
+    if (prog) { const h = el('div', 'pick-lbl'); h.textContent = 'Ekstra'; box.appendChild(h); }
+    list.forEach((w) => {
+      const row = el('div', 'entry');
+      row.innerHTML = '<div class="info"><button class="ex-name"></button><small></small></div><button class="del" aria-label="Sil">✕</button>';
+      const nb = row.querySelector('.ex-name');
+      nb.textContent = w.name;
+      if (isPR(w, k)) { const p = el('span', 'pr'); p.textContent = 'REKOR'; nb.appendChild(p); }
+      nb.onclick = () => openHistory(w.name);
+      row.querySelector('small').textContent = setLine(w);
+      row.querySelector('.del').onclick = () => {
+        if (!confirm('"' + w.name + '" silinsin mi?')) return;
+        db.workouts[k] = dayEntries(k).filter((x) => x.id !== w.id);
+        if (!db.workouts[k].length) delete db.workouts[k];
+        save(); render();
+      };
+      box.appendChild(row);
+    });
+  }
+
+  // programın son seanslarını yan yana gösteren tablo (en yeni solda)
+  function renderCompare() {
+    const card = $('gCmpCard');
+    card.classList.toggle('hidden', !db.programs.length);
+    if (!db.programs.length) return;
+    if (!progById(cmpPid)) {
+      const used = Object.keys(db.dayProgram).sort().reverse().map((d) => db.dayProgram[d]).find((id) => progById(id));
+      cmpPid = used || db.programs[0].id;
+    }
+    const sel = $('gCmpProg');
+    sel.innerHTML = '';
+    db.programs.forEach((p) => { const o = el('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); });
+    sel.value = cmpPid;
+
+    const p = progById(cmpPid);
+    const box = $('gCmp');
+    const days = Object.keys(db.dayProgram)
+      .filter((d) => db.dayProgram[d] === p.id && dayEntries(d).length).sort().reverse().slice(0, 6);
+    if (!days.length) {
+      box.innerHTML = '<div class="empty-msg">Bu programı yaptıkça seanslar burada yan yana görünecek.</div>';
+      return;
+    }
+    const t = el('table', 'cmp');
+    const hr = el('tr');
+    hr.appendChild(el('th'));
+    days.forEach((d) => { const th = el('th'); th.textContent = shortDate(d); th.onclick = () => { selected = fromKey(d); render(); }; hr.appendChild(th); });
+    t.appendChild(hr);
+    p.exercises.forEach((ex) => {
+      const tr = el('tr');
+      const name = el('th'); name.textContent = ex.name; tr.appendChild(name);
+      days.forEach((d, i) => {
+        const td = el('td');
+        const w = findEntry(d, ex.name);
+        if (!w) { td.textContent = '–'; td.className = 'none'; }
+        else {
+          td.innerHTML = '<b></b><small></small>';
+          td.querySelector('b').textContent = w.kg ? fmt1(w.kg) : 'VA';
+          td.querySelector('small').textContent = w.sets + '×' + w.reps;
+          const older = days.slice(i + 1).map((od) => findEntry(od, ex.name)).find(Boolean);
+          if (older) td.className = compare(w, older)[0];
+        }
+        tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
+    const vr = el('tr', 'vol');
+    const vh = el('th'); vh.textContent = 'Hacim (kg)'; vr.appendChild(vh);
+    days.forEach((d) => { const td = el('td'); td.textContent = fmt(volumeOf(dayEntries(d))); vr.appendChild(td); });
+    t.appendChild(vr);
+    box.innerHTML = '';
+    box.appendChild(t);
+  }
+
+  // bu haftanın günleri + önceki haftaların özeti
+  function renderWeeks() {
+    const selKey = keyOf(selected);
+    const mon = mondayOf(selected);
+    const wk = $('gWeek');
+    wk.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(mon, i), dk = keyOf(d);
+      const p = progById(db.dayProgram[dk]);
+      const has = dayEntries(dk).length > 0;
+      const div = el('div', dk === selKey ? 'sel' : '');
+      const dot = el('i', has ? 'on' : p ? 'planned' : '');
+      dot.textContent = p ? p.name.charAt(0).toLocaleUpperCase('tr-TR') : has ? '✓' : '';
+      div.append(dot, DAY_NAMES[i]);
+      div.onclick = () => { selected = d; render(); };
+      wk.appendChild(div);
+    }
+
+    const box = $('gWeeks');
+    box.innerHTML = '';
+    const thisMon = mondayOf(fromKey(todayKey()));
+    for (let w = 0; w < 8; w++) {
+      const m = addDays(thisMon, -7 * w);
+      const keys = [...Array(7)].map((_, i) => keyOf(addDays(m, i)));
+      const trained = keys.filter((dk) => dayEntries(dk).length);
+      if (w > 0 && !trained.length) continue;
+      const names = trained.map((dk) => (progById(db.dayProgram[dk]) || { name: 'Serbest' }).name);
+      const vol = keys.reduce((a, dk) => a + volumeOf(dayEntries(dk)), 0);
+      const row = el('div', 'wrow' + (keys.includes(selKey) ? ' cur' : ''));
+      row.innerHTML = '<div><b></b><small></small></div><div class="r"><b></b><small></small></div>';
+      const end = addDays(m, 6);
+      const [l, r] = row.querySelectorAll('div');
+      l.querySelector('b').textContent = (w === 0 ? 'Bu hafta' : w === 1 ? 'Geçen hafta' : m.getDate() + ' ' + MONTHS[m.getMonth()].slice(0, 3) + ' – ' + end.getDate() + ' ' + MONTHS[end.getMonth()].slice(0, 3));
+      l.querySelector('small').textContent = names.length ? names.join(', ') : 'Henüz antrenman yok';
+      r.querySelector('b').textContent = trained.length + ' gün';
+      r.querySelector('small').textContent = vol ? fmt(vol) + ' kg' : '';
+      row.onclick = () => { selected = trained.length ? fromKey(trained[trained.length - 1]) : m; render(); };
+      box.appendChild(row);
+    }
+  }
+
+  // ---------- programlar ----------
+  let editing = null;
+  function openPrograms() {
+    const list = $('progList');
+    list.innerHTML = '';
+    if (!db.programs.length) list.innerHTML = '<div class="empty-msg">Henüz program yok.</div>';
+    db.programs.forEach((p) => {
+      const row = el('div', 'entry');
+      row.innerHTML = '<div class="info"><b></b><small></small></div><button class="mini">Düzenle</button>';
+      row.querySelector('b').textContent = p.name;
+      row.querySelector('small').textContent = p.exercises.map((e) => e.name).join(', ');
+      row.querySelector('button').onclick = () => openEditor(p.id);
+      list.appendChild(row);
+    });
+    $('progSheet').classList.remove('hidden');
+  }
+  function addEditRow(ex) {
+    const r = el('div', 'erow');
+    r.innerHTML = '<input class="en" type="text" list="exNames" placeholder="ör. Squat" autocomplete="off">' +
+      '<input class="es" type="number" inputmode="numeric" placeholder="3">' +
+      '<input class="er" type="number" inputmode="numeric" placeholder="10">' +
+      '<button class="del" aria-label="Kaldır">✕</button>';
+    r.querySelector('.en').value = ex.name || '';
+    r.querySelector('.es').value = ex.sets || '';
+    r.querySelector('.er').value = ex.reps || '';
+    r.querySelector('.del').onclick = () => r.remove();
+    $('eRows').appendChild(r);
+    return r;
+  }
+  function openEditor(id) {
+    editing = id;
+    const p = progById(id);
+    $('editTitle').textContent = p ? 'Programı düzenle' : 'Yeni program';
+    $('eName').value = p ? p.name : '';
+    $('eRows').innerHTML = '';
+    (p ? p.exercises : [{ sets: 3 }, { sets: 3 }, { sets: 3 }, { sets: 3 }]).forEach(addEditRow);
+    $('eDelete').classList.toggle('hidden', !p);
+    $('progSheet').classList.add('hidden');
+    $('editSheet').classList.remove('hidden');
+  }
+  function saveEditor() {
+    const name = $('eName').value.trim();
+    if (!name) { toast('Program adını gir'); return; }
+    const exercises = [...$('eRows').children].map((r) => ({
+      name: r.querySelector('.en').value.trim() ? canonicalName(r.querySelector('.en').value) : '',
+      sets: Math.round(num(r.querySelector('.es').value)),
+      reps: Math.round(num(r.querySelector('.er').value)),
+    })).filter((e) => e.name);
+    if (!exercises.length) { toast('En az bir hareket ekle'); return; }
+    if (editing && progById(editing)) Object.assign(progById(editing), { name, exercises });
+    else db.programs.push({ id: uid(), name, exercises });
+    save();
+    $('editSheet').classList.add('hidden');
+    toast('Program kaydedildi');
+    render();
+    openPrograms();
+  }
+  function deleteProgram() {
+    const p = progById(editing);
+    if (!p || !confirm('"' + p.name + '" programı silinsin mi? (Yaptığın antrenman kayıtları silinmez)')) return;
+    db.programs = db.programs.filter((x) => x.id !== p.id);
+    save();
+    $('editSheet').classList.add('hidden');
+    render();
+    openPrograms();
+  }
+
+  // ---------- programsız (serbest) hareket ekleme ----------
   function gValid() {
     return $('gName').value.trim() && num($('gReps').value) > 0 && num($('gSets').value) > 0;
   }
@@ -584,22 +1018,20 @@
     const best = Math.max(...allSets().filter((w) => lower(w.name) === lower(name)).map((w) => w.kg));
     box.innerHTML = '';
     box.append('Son sefer (' + shortDate(prev.k) + '): ');
-    const b = document.createElement('b'); b.textContent = prev.sets.map(setLine).join(', '); box.appendChild(b);
+    const b = el('b'); b.textContent = prev.sets.map(setLine).join(', '); box.appendChild(b);
     if (best > 0) box.append(' · Rekor: ' + fmt1(best) + ' kg');
     box.classList.remove('hidden');
   }
-
   function renderGymSuggest() {
     const box = $('gSuggest');
     const q = lower($('gName').value.trim());
     const names = exerciseNames().filter((n) => (!q || lower(n).includes(q)) && lower(n) !== q).slice(0, 8);
     box.innerHTML = '';
     names.forEach((n) => {
-      const b = document.createElement('button');
+      const b = el('button');
       b.textContent = n;
       b.onclick = () => {
         $('gName').value = n;
-        // son değerlerle doldur, kullanıcı sadece değiştirsin
         const all = allSets().filter((w) => w.name === n);
         const last = all[all.length - 1];
         if (last) { $('gKg').value = last.kg || ''; $('gReps').value = last.reps; $('gSets').value = last.sets; }
@@ -609,74 +1041,16 @@
     });
     box.classList.toggle('hidden', names.length === 0);
   }
-
   function addWorkout() {
     if (!gValid()) return;
     const k = keyOf(selected);
-    const w = { id: Date.now() + Math.random().toString(36).slice(2, 6), name: canonicalName($('gName').value),
+    const w = { id: uid(), name: canonicalName($('gName').value),
       kg: Math.round(num($('gKg').value) * 100) / 100, reps: Math.round(num($('gReps').value)),
       sets: Math.round(num($('gSets').value)), t: Date.now() };
-    (db.workouts[k] = db.workouts[k] || []).push(w);
+    (db.workouts[k] = dayEntries(k)).push(w);
     save();
-    // aynı hareketin bir sonraki setini girmek kolay olsun diye ismi ve ağırlığı tut
     toast(w.name + ' eklendi');
     render();
-  }
-
-  function isPR(w, k) {
-    if (!w.kg) return false;
-    const l = lower(w.name);
-    const before = allSets().filter((x) => lower(x.name) === l && (x.k < k || (x.k === k && x.t < w.t)));
-    return before.length > 0 && w.kg > Math.max(...before.map((x) => x.kg));
-  }
-
-  function renderGym() {
-    const k = keyOf(selected);
-    $('gListTitle').textContent = k === todayKey() ? 'Bugünkü antrenman' : 'Bu günün antrenmanı';
-    const list = (db.workouts[k] || []).slice().sort((a, b) => a.t - b.t);
-    const box = $('gEntries');
-    box.innerHTML = '';
-    if (!list.length) box.innerHTML = '<div class="empty-msg">Bu gün için antrenman yok.</div>';
-    list.forEach((w) => {
-      const row = document.createElement('div');
-      row.className = 'entry';
-      row.innerHTML = '<div class="info"><button class="ex-name"></button><small></small></div><button class="del" aria-label="Sil">✕</button>';
-      const nb = row.querySelector('.ex-name');
-      nb.textContent = w.name;
-      if (isPR(w, k)) { const p = document.createElement('span'); p.className = 'pr'; p.textContent = 'REKOR'; nb.appendChild(p); }
-      nb.onclick = () => openHistory(w.name);
-      row.querySelector('small').textContent = setLine(w) + (w.kg ? ' · ' + fmt(w.kg * w.reps * w.sets) + ' kg hacim' : '');
-      row.querySelector('.del').onclick = () => {
-        if (!confirm('"' + w.name + '" silinsin mi?')) return;
-        db.workouts[k] = db.workouts[k].filter((x) => x.id !== w.id);
-        if (!db.workouts[k].length) delete db.workouts[k];
-        save(); render();
-      };
-      box.appendChild(row);
-    });
-
-    // haftalık özet
-    const mon = mondayOf(selected);
-    const selKey = keyOf(selected);
-    const wk = $('gWeek'); wk.innerHTML = '';
-    let days = 0, sets = 0, vol = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(mon, i); const dk = keyOf(d);
-      const ws = db.workouts[dk] || [];
-      if (ws.length) days++;
-      ws.forEach((w) => { sets += w.sets; vol += w.kg * w.reps * w.sets; });
-      const el = document.createElement('div');
-      if (dk === selKey) el.className = 'sel';
-      el.innerHTML = '<i class="' + (ws.length ? 'on' : '') + '"></i>' + DAY_NAMES[i];
-      el.onclick = () => { selected = d; render(); };
-      wk.appendChild(el);
-    }
-    $('gwDays').textContent = days + ' / 7';
-    $('gwSets').textContent = fmt(sets);
-    $('gwVol').textContent = fmt(vol) + ' kg';
-
-    renderGymSuggest();
-    updateGymForm();
   }
 
   function openHistory(name) {
@@ -784,14 +1158,24 @@
   $('fName').addEventListener('input', renderSuggest);
   document.querySelectorAll('input').forEach((inp) => inp.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Enter' || inp.id === 'goalInput') return;
-    if (inp.closest('#viewGym')) { if (gValid()) { inp.blur(); addWorkout(); } }
-    else if (!$('addBtn').disabled) { inp.blur(); addEntry(); }
+    if (inp.closest('#gFree')) { if (gValid()) { inp.blur(); addWorkout(); } }
+    else if (inp.closest('#viewKcal') && !$('addBtn').disabled) { inp.blur(); addEntry(); }
   }));
   $('viewKcalBtn').onclick = () => setView('kcal');
   $('viewGymBtn').onclick = () => setView('gym');
   $('gName').addEventListener('input', () => { renderGymSuggest(); updateGymForm(); });
   ['gKg', 'gReps', 'gSets'].forEach((id) => $(id).addEventListener('input', updateGymForm));
   $('gAdd').onclick = addWorkout;
+  $('gFreeToggle').onclick = () => $('gFree').classList.toggle('hidden');
+  $('gProgramsBtn').onclick = openPrograms;
+  $('progNew').onclick = () => openEditor(null);
+  $('progClose').onclick = () => $('progSheet').classList.add('hidden');
+  $('eAddRow').onclick = () => addEditRow({ sets: 3 }).querySelector('.en').focus();
+  $('eSave').onclick = saveEditor;
+  $('eCancel').onclick = () => { $('editSheet').classList.add('hidden'); if (editing) openPrograms(); };
+  $('eDelete').onclick = deleteProgram;
+  $('gCmpProg').onchange = () => { cmpPid = $('gCmpProg').value; renderCompare(); };
+  ['progSheet', 'editSheet'].forEach((id) => { $(id).onclick = (ev) => { if (ev.target === $(id)) $(id).classList.add('hidden'); }; });
   $('histClose').onclick = () => $('histSheet').classList.add('hidden');
   $('histSheet').onclick = (ev) => { if (ev.target === $('histSheet')) $('histSheet').classList.add('hidden'); };
   $('addBtn').onclick = addEntry;
